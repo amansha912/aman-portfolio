@@ -1,0 +1,29 @@
+name: Keep Streamlit apps awake
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"   # every 12 hours (UTC). Use "0 */6 * * *" for a safer margin.
+  workflow_dispatch:          # lets you run it manually from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node .github/scripts/wake-streamlit.mjs
+        env:
+          APP_URLS: "https://reseachmind.streamlit.app/,https://customer-churn-prediction-mod.streamlit.app/"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failure-screenshots
+          path: fail-*.png
